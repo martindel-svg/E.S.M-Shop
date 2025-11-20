@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>E.S.M — Luxury Carousel (con cotización y 6 meses)</title>
+  <style>
+    :root{
+      --bg:#0a0d12; --panel:#0f1320; --gold:#d4af37; --accent:#3aa1ff;
+      --text:#f5f7fb; --muted:#b8c0d0; --shadow:0 20px 60px rgba(0,0,0,.6);
+      --tag:#10d38d;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 70% -10%, #162036 0%, var(--bg) 60%, #05070a 100%);
+      color:var(--text);
+    }
+
+    /* Header */
+    header{
+      position:sticky; top:0; z-index:30;
+      display:flex; align-items:center; justify-content:center; gap:16px;
+      padding:16px 20px;
+      background:linear-gradient(180deg, rgba(10,13,18,.95), rgba(10,13,18,.80));
+      backdrop-filter: blur(8px);
+      border-bottom:1px solid rgba(212,175,55,.18);
+    }
+    .brand{ display:flex; align-items:center; gap:14px; }
+    .brand .logo{ width:40px; height:40px; filter: drop-shadow(0 6px 14px rgba(212,175,55,.25)); }
+    .brand .title{ font-weight:800; letter-spacing:.12rem; font-size:1.1rem; color:var(--text); }
+    .brand .title b{ color:var(--gold); font-weight:900 }
+
+    /* Carousel layout */
+    .carousel{ position:relative; height: calc(100vh - 84px); max-height: 900px; overflow:hidden; isolation:isolate; }
+    .slide{
+      position:absolute; inset:0; display:grid; grid-template-columns: 1.2fr 1fr;
+      opacity:0; pointer-events:none; transform: translateX(40px) scale(1.02);
+      transition: opacity 500ms ease, transform 700ms cubic-bezier(.2,.8,.2,1);
+    }
+    .slide.active{ opacity:1; pointer-events:auto; transform: translateX(0) scale(1); z-index:10; }
+
+    /* Background image */
+    .image-wrap{ position:relative; overflow:hidden; border-top-right-radius:18px; border-bottom-right-radius:18px; box-shadow: var(--shadow); }
+    .bg{ position:absolute; inset:0; background-size:cover; background-position:center; transform: scale(1.08);
+      transition: transform 1200ms cubic-bezier(.2,.8,.2,1), filter 600ms ease; filter: saturate(1.05) contrast(1.05) brightness(.9); }
+    .slide.active .bg{ transform: scale(1.0); }
+    .vignette{ position:absolute; inset:0; background: radial-gradient(160% 120% at 20% 50%, transparent 0%, rgba(0,0,0,.45) 55%, rgba(0,0,0,.65) 100%); }
+
+    /* Info panel */
+    .info{ position:relative; padding:36px 32px; display:flex; flex-direction:column; justify-content:center; gap:18px; }
+    .badge{ display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid rgba(212,175,55,.35);
+      color:var(--gold); border-radius:999px; font-size:.82rem; background: linear-gradient(180deg, rgba(212,175,55,.10), rgba(212,175,55,.02)); }
+    h1{ margin:0; font-size:2.2rem; line-height:1.15; text-shadow: 0 2px 14px rgba(0,0,0,.35); }
+    .subtitle{ color:var(--muted); font-size:1rem; }
+    .price-row{ display:flex; align-items:baseline; gap:10px; }
+    .price{ font-size:1.2rem; font-weight:800; color:var(--gold); }
+    .tag{ display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; background: rgba(16,211,141,.12); color:var(--tag); font-weight:700; font-size:.85rem; border:1px solid rgba(16,211,141,.35); }
+
+    .actions{ display:flex; gap:12px; margin-top:10px; flex-wrap:wrap; }
+    .btn{ padding:10px 16px; border:none; border-radius:10px; cursor:pointer; font-weight:700; letter-spacing:.02rem;
+      transition: transform 200ms ease, box-shadow 200ms ease, background 200ms ease; }
+    .btn-primary{ background: linear-gradient(180deg, #257cff, #1a5fd1); color:#fff; box-shadow: 0 10px 24px rgba(37,124,255,.35); }
+    .btn-primary:hover{ transform: translateY(-1px); }
+    .btn-ghost{ background: rgba(255,255,255,.06); color:#fff; border:1px solid rgba(255,255,255,.14); }
+    .btn-outline{ background: transparent; color:#fff; border:1px solid rgba(255,255,255,.22); }
+
+    .meta{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; color:var(--muted); font-size:.92rem; }
+    .meta div{ background: rgba(255,255,255,.04); padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,.08); }
+
+    /* Arrows */
+    .arrow{
+      position:absolute; top:50%; transform: translateY(-50%);
+      width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+      background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); color:#fff; cursor:pointer; z-index:40;
+      transition: background 200ms ease, transform 200ms ease; backdrop-filter: blur(6px);
+    }
+    .arrow:hover{ background: rgba(255,255,255,.16); transform: translateY(-50%) scale(1.05); }
+    .arrow-left{ left:18px; } .arrow-right{ right:18px; }
+
+    /* Modals */
+    .modal-backdrop{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,.65); z-index:100; backdrop-filter: blur(6px); }
+    .modal{ width:min(560px, 92vw); max-height:80vh; overflow:auto; background: linear-gradient(180deg, #0f1526, #0a0f1d);
+      border:1px solid rgba(212,175,55,.22); border-radius:16px; box-shadow: var(--shadow); color:var(--text); padding:20px; }
+    .modal h2{ margin:0 0 6px 0 } .close{ float:right; cursor:pointer; color:var(--muted) }
+    .qr-img img{ width:100%; border-radius:12px; border:1px solid rgba(255,255,255,.12) }
+    form{ display:flex; flex-direction:column; gap:10px; margin:12px 0 }
+    input{ padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06); color:#fff }
+    .small{ color:var(--muted); font-size:.85rem }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .slide{ grid-template-columns: 1fr }
+      .image-wrap{ height:52vh; border-radius:0 }
+      .info{ padding:22px }
+      h1{ font-size:1.7rem }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header con logo E.S.M -->
+  <header>
+    <div class="brand">
+      <!-- Logo SVG creado para E.S.M -->
+      <svg class="logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="E.S.M logo">
+        <defs>
+          <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#f8e27a"/>
+            <stop offset="100%" stop-color="#d4af37"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 4l22 12v32L32 60 10 48V16z" fill="url(#g)" stroke="#b38b2b" stroke-width="2"/>
+        <path d="M32 18c8 0 12 4 12 10 0 7-6 12-14 12h-4v6h-8V28c0-6 6-10 14-10zm-6 14h6c4 0 6-2 6-4s-2-4-6-4c-4 0-6 2-6 4v4z" fill="#0a0d12"/>
+      </svg>
+      <div class="title"><b>E.S.M</b> — Exclusive Scents & Merchandise</div>
+    </div>
+  </header>
+
+  <!-- Carrusel -->
+  <section class="carousel" id="carousel">
+    <button class="arrow arrow-left" id="prev" aria-label="Anterior">‹</button>
+    <button class="arrow arrow-right" id="next" aria-label="Siguiente">›</button>
+
+    <!-- 1: Hugo Boss Dark Blue -->
+    <article class="slide active" data-name="HUGO BOSS Dark Blue" data-price="77" data-desc="Eau de toilette para hombre • notas cítricas y especiadas con acabado elegante.">
+      <div class="image-wrap">
+        <div class="bg" style="background-image:url('t.t.coss/o.jpeg')"></div>
+        <div class="vignette"></div>
+      </div>
+      <div class="info">
+        <span class="badge">Selección premium</span>
+        <h1>HUGO BOSS Dark Blue</h1>
+        <div class="subtitle">Eau de toilette para hombre • notas cítricas y especiadas con acabado elegante.</div>
+        <div class="meta"><div>Familia: cítrico especiado</div><div>Presentación: 75 ml</div></div>
+        <div class="price-row">
+          <div class="price">$77</div>
+          <span class="tag">80%</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="verDetalles()">Ver detalles</button>
+          <button class="btn btn-primary" onclick="comprar()">Comprar</button>
+          <button class="btn btn-outline" onclick="pedirCotizacion()">Pedir cotización</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- 2: ZARA Seoul Summer -->
+    <article class="slide" data-name="ZARA Seoul Summer" data-price="50" data-desc="Eau de parfum edición vibrante con salida fresca y corazón floral.">
+      <div class="image-wrap">
+        <div class="bg" style="background-image:url('t.t.coss/oo.jpeg')"></div>
+        <div class="vignette"></div>
+      </div>
+      <div class="info">
+        <span class="badge">City edition</span>
+        <h1>ZARA Seoul Summer</h1>
+        <div class="subtitle">Eau de parfum edición vibrante con salida fresca y corazón floral.</div>
+        <div class="meta"><div>Carácter: fresco urbano</div><div>Presentación: 100 ml</div></div>
+        <div class="price-row">
+          <div class="price">$50</div>
+          <span class="tag">80%</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="verDetalles()">Ver detalles</button>
+          <button class="btn btn-primary" onclick="comprar()">Comprar</button>
+          <!-- Sin pedir cotización (según tu instrucción) -->
+        </div>
+      </div>
+    </article>
+
+    <!-- 3: Gorra Lakers 9FIFTY -->
+    <article class="slide" data-name="Gorra Lakers 9FIFTY" data-price="45" data-desc="Ajuste premium con logo bordado y materiales de alto rendimiento.">
+      <div class="image-wrap">
+        <div class="bg" style="background-image:url('t.t.coss/ooo.jpeg')"></div>
+        <div class="vignette"></div>
+      </div>
+      <div class="info">
+        <span class="badge">Limited collab</span>
+        <h1>Gorra Lakers 9FIFTY</h1>
+        <div class="subtitle">Ajuste premium con logo bordado y materiales de alto rendimiento.</div>
+        <div class="meta"><div>Talla: ajustable</div><div>Color: negro/púrpura</div></div>
+        <div class="price-row">
+          <div class="price">$45</div>
+          <span class="tag">80%</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="verDetalles()">Ver detalles</button>
+          <button class="btn btn-primary" onclick="comprar()">Comprar</button>
+          <!-- Sin pedir cotización -->
+        </div>
+      </div>
+    </article>
+
+    <!-- 4: Anillos Akatsuki -->
+    <article class="slide" data-name="Colección anillos Akatsuki" data-price="27" data-desc="Set de 10 anillos con símbolos clásicos, acabado metálico pulido.">
+      <div class="image-wrap">
+        <div class="bg" style="background-image:url('t.t.coss/oooo.jpeg')"></div>
+        <div class="vignette"></div>
+      </div>
+      <div class="info">
+        <span class="badge">Anime collection</span>
+        <h1>Colección anillos Akatsuki</h1>
+        <div class="subtitle">Set de 10 anillos con símbolos clásicos, acabado metálico pulido.</div>
+        <div class="meta"><div>Material: aleación metálica</div><div>Incluye: estuche protector</div></div>
+        <div class="price-row">
+          <div class="price">$27</div>
+          <span class="tag">80%</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="verDetalles()">Ver detalles</button>
+          <button class="btn btn-primary" onclick="comprar()">Comprar</button>
+          <!-- Sin pedir cotización -->
+        </div>
+      </div>
+    </article>
+
+    <!-- 5: Rabanne Phantom (negro) — precio base actualizado a $200 -->
+    <article class="slide" data-name="Rabanne Phantom (negro)" data-price="200" data-desc="Eau de toilette para hombre. Acordes amaderados con vainilla y lavanda; diseño icónico.">
+      <div class="image-wrap">
+        <div class="bg" style="background-image:url('t.t.coss/phantom.avif')"></div>
+        <div class="vignette"></div>
+      </div>
+      <div class="info">
+        <span class="badge">Signature</span>
+        <h1>Rabanne Phantom (negro)</h1>
+        <div class="subtitle">Acordes amaderados con vainilla y lavanda; diseño icónico.</div>
+        <div class="meta"><div>Familia: amaderado aromático</div><div>Presentación: 100 ml</div></div>
+        <div class="price-row">
+          <div class="price">$200</div>
+          <span class="tag">80%</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="verDetalles()">Ver detalles</button>
+          <button class="btn btn-primary" onclick="comprar()">Comprar</button>
+          <button class="btn btn-outline" onclick="pedirCotizacion()">Pedir cotización</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- 6: Espada Minecraft -->
+    <article class="slide" data-name="Espada de diamante (plástico)" data-price="39" data-desc="Replica ligera y resistente para cosplay o decoración.">
+      <div class="image-wrap">
+        <div class="bg" style="background-image:url('t.t.coss/espada.jpeg')"></div>
+        <div class="vignette"></div>
+      </div>
+      <div class="info">
+        <span class="badge">Pixel gear</span>
+        <h1>Espada de diamante (plástico)</h1>
+        <div class="subtitle">Replica ligera y resistente para cosplay o decoración.</div>
+        <div class="meta"><div>Material: ABS</div><div>Longitud: 60 cm</div></div>
+        <div class="price-row">
+          <div class="price">$39</div>
+          <span class="tag">80%</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="verDetalles()">Ver detalles</button>
+          <button class="btn btn-primary" onclick="comprar()">Comprar</button>
+          <!-- Sin pedir cotización -->
+        </div>
+      </div>
+    </article>
+
+    <!-- 7: Patek Philippe Nautilus — precio base actualizado a $75 -->
+    <article class="slide" data-name="Patek Philippe Nautilus (gris)" data-price="75" data-desc="Reloj icónico. Caja y brazalete en acero, dial azul grisáceo.">
+      <div class="image-wrap">
+        <div class="bg" style="background-image:url('t.t.coss/.t.jpeg')"></div>
+        <div class="vignette"></div>
+      </div>
+      <div class="info">
+        <span class="badge">Haute horlogerie</span>
+        <h1>Patek Philippe Nautilus (gris)</h1>
+        <div class="subtitle">Caja y brazalete en acero, dial azul grisáceo, alta relojería.</div>
+        <div class="meta"><div>Movimiento: automático</div><div>Estado: disponible</div></div>
+        <div class="price-row">
+          <div class="price">$75</div>
+          <span class="tag">80%</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="verDetalles()">Ver detalles</button>
+          <button class="btn btn-primary" onclick="comprar()">Comprar</button>
+          <button class="btn btn-outline" onclick="pedirCotizacion()">Pedir cotización</button>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Modal Detalles -->
+  <div class="modal-backdrop" id="modalDetalles">
+    <div class="modal">
+      <div class="close" onclick="cerrarModal('modalDetalles')">✕</div>
+      <h2 id="detallesTitulo">Detalles</h2>
+      <p id="detallesPrecio"></p>
+      <p class="small" id="detallesDesc"></p>
+      <div class="qr-img"><img src="t.t.coss/QR.png" alt="QR Banco de Loja"></div>
+    </div>
+  </div>
+
+  <!-- Modal Compra -->
+  <div class="modal-backdrop" id="modalCompra">
+    <div class="modal">
+      <div class="close" onclick="cerrarModal('modalCompra')">✕</div>
+      <h2 id="compraTitulo">Comprar</h2>
+      <p id="compraResumen"></p>
+      <form>
+        <input type="tel" placeholder="Número telefónico" required>
+        <input type="email" placeholder="Correo electrónico" required>
+        <input type="text" placeholder="Dirección" required>
+        <input type="text" placeholder="Ciudad" required>
+        <input type="text" placeholder="Zona" required>
+      </form>
+      <div class="qr-img"><img src="t.t.coss/QR.png" alt="QR Banco de Loja"></div>
+      <p class="small">Escanea el QR para completar el pago.</p>
+    </div>
+  </div>
+
+  <!-- Modal Cotización con pago a 6 meses -->
+  <div class="modal-backdrop" id="modalCotizacion">
+    <div class="modal">
+      <div class="close" onclick="cerrarModal('modalCotizacion')">✕</div>
+      <h2 id="cotiTitulo">Pedir cotización</h2>
+      <p id="cotiResumen"></p>
+      <div class="small">Opción de pago en 6 meses disponible.</div>
+      <div class="small" id="cotiMensual"></div>
+      <form>
+        <input type="email" placeholder="Tu correo para enviar cotización" required>
+        <input type="text" placeholder="Nombre completo" required>
+      </form>
+      <div class="qr-img"><img src="t.t.coss/QR.png" alt="QR Banco de Loja"></div>
+      <p class="small">Te enviaremos la cotización y el plan de pago mensual.</p>
+    </div>
+  </div>
+
+  <script>
+    // Slides y estado
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let index = 0;
+
+    function showSlide(i){
+      slides[index].classList.remove('active');
+      index = (i + slides.length) % slides.length;
+      slides[index].classList.add('active');
+    }
+
+    document.getElementById('prev').addEventListener('click', ()=> showSlide(index-1));
+    document.getElementById('next').addEventListener('click', ()=> showSlide(index+1));
+
+    // Modales
+    function abrirModal(id){ document.getElementById(id).style.display='flex'; }
+    function cerrarModal(id){ document.getElementById(id).style.display='none'; }
+
+    function currentData(){
+      const s = slides[index];
+      return { nombre: s.dataset.name, precioBase: Number(s.dataset.price), desc: s.dataset.desc };
+    }
+
+    function verDetalles(){
+      const {nombre, precioBase, desc} = currentData();
+      const precioTexto = (precioBase === 0)
+        ? 'Precio: Cotización'
+        : `Precio: $${precioBase}`;
+      document.getElementById('detallesTitulo').textContent = nombre;
+      document.getElementById('detallesDesc').textContent = desc || '';
+      document.getElementById('detallesPrecio').textContent = precioTexto;
+      abrirModal('modalDetalles');
+    }
+
+    function comprar(){
+      const {nombre, precioBase} = currentData();
+      const resumen = (precioBase === 0)
+        ? `Producto: ${nombre} • Cotización`
+        : `Producto: ${nombre} • Total: $${precioBase}`;
+      document.getElementById('compraTitulo').textContent = `Comprar — ${nombre}`;
+      document.getElementById('compraResumen').textContent = resumen;
+      abrirModal('modalCompra');
+    }
+
+    // Pedir cotización solo para 3 productos (Hugo Boss, Phantom, Patek)
+    function pedirCotizacion(){
+      const {nombre, precioBase} = currentData();
+      // Verificar si el producto actual está entre los permitidos
+      const permitidos = [
+        'HUGO BOSS Dark Blue',
+        'Rabanne Phantom (negro)',
+        'Patek Philippe Nautilus (gris)'
+      ];
+      if(!permitidos.includes(nombre)){
+        alert('Cotización no disponible para este producto.');
+        return;
+      }
+      // Cálculo de pago mensual: dividir el precio entre 6 meses
+      const meses = 6;
+      const mensual = (precioBase > 0) ? Math.round((precioBase / meses) * 100) / 100 : 0;
+
+      document.getElementById('cotiTitulo').textContent = `Cotización — ${nombre}`;
+      document.getElementById('cotiResumen').textContent =
+        (precioBase === 0) ? `Precio: Cotización` : `Precio total: $${precioBase}`;
+      document.getElementById('cotiMensual').textContent =
+        (precioBase === 0)
+          ? 'Plan 6 meses: se calculará al cerrar la cotización.'
+          : `Plan 6 meses: $${mensual} por mes (durante ${meses} meses).`;
+
+      abrirModal('modalCotizacion');
+    }
+
+    // Cerrar modales con click al fondo o tecla
+    document.getElementById('modalDetalles').addEventListener('click', (e)=>{ if(e.target.id==='modalDetalles') cerrarModal('modalDetalles'); });
+    document.getElementById('modalCompra').addEventListener('click', (e)=>{ if(e.target.id==='modalCompra') cerrarModal('modalCompra'); });
+    document.getElementById('modalCotizacion').addEventListener('click', (e)=>{ if(e.target.id==='modalCotizacion') cerrarModal('modalCotizacion'); });
+
+    window.addEventListener('keydown', (e)=>{
+      if(e.key==='ArrowLeft') showSlide(index-1);
+      if(e.key==='ArrowRight') showSlide(index+1);
+      if(e.key==='Escape'){
+        cerrarModal('modalDetalles');
+        cerrarModal('modalCompra');
+        cerrarModal('modalCotizacion');
+      }
+    });
+  </script>
+</body>
+</html>
